@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Breath Timer Widget</title>
+  <style>
+    :root{
+      --bg: #0b0f14;
+      --panel: rgba(255,255,255,0.06);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.65);
+      --ring: rgba(255,255,255,0.10);
+
+      --inhale: #2ecc71; /* green */
+      --pause:  #f1c40f; /* yellow */
+      --exhale: #3498db; /* blue */
+    }
+
+    *{ box-sizing: border-box; }
+    body{
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif;
+      background: radial-gradient(1200px 500px at 50% -100px, rgba(255,255,255,0.10), transparent 55%),
+                  linear-gradient(180deg, #070a0f 0%, #0b0f14 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+
+    .wrap{
+      width: min(520px, 100%);
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      backdrop-filter: blur(10px);
+    }
+
+    .top{
+      display:flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .inputs{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .field{
+      display:flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 120px;
+    }
+    label{
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input[type="number"]{
+      width: 120px;
+      padding: 10px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.25);
+      color: var(--text);
+      outline: none;
+    }
+    input[type="number"]:focus{
+      border-color: rgba(255,255,255,0.28);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.08);
+    }
+
+    .btns{
+      display:flex;
+      gap: 8px;
+      align-items: center;
+      margin-left:auto;
+    }
+    button{
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.05s ease, background 0.2s ease, border-color 0.2s ease;
+      user-select: none;
+    }
+    button:hover{
+      background: rgba(255,255,255,0.10);
+      border-color: rgba(255,255,255,0.20);
+    }
+    button:active{
+      transform: translateY(1px);
+    }
+    button.primary{
+      background: rgba(255,255,255,0.14);
+      border-color: rgba(255,255,255,0.22);
+    }
+    button.danger{
+      background: rgba(231, 76, 60, 0.18);
+      border-color: rgba(231, 76, 60, 0.35);
+    }
+
+    .stageRow{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      margin: 8px 0 2px;
+    }
+    .stageName{
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 0.2px;
+    }
+    .cycleText{
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .center{
+      display:grid;
+      place-items: center;
+      padding: 14px 0 10px;
+    }
+
+    .circle{
+      width: 230px;
+      height: 230px;
+      border-radius: 999px;
+      display:grid;
+      place-items:center;
+      position: relative;
+      border: 8px solid var(--ring);
+      box-shadow: 0 18px 45px rgba(0,0,0,0.40);
+    }
+
+    .circle::before{
+      content:"";
+      position:absolute;
+      inset: -10px;
+      border-radius: inherit;
+      background: radial-gradient(120px 120px at 50% 20%, rgba(255,255,255,0.18), transparent 60%);
+      pointer-events: none;
+    }
+
+    .num{
+      font-size: 68px;
+      line-height: 1;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 8px 22px rgba(0,0,0,0.45);
+    }
+
+    .hint{
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align:center;
+    }
+
+    .dots{
+      margin-top: 10px;
+      display:flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      min-height: 18px; /* 공간 유지 */
+    }
+    .dot{
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.65);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      opacity: 0.95;
+    }
+
+    .footer{
+      margin-top: 10px;
+      display:flex;
+      gap: 10px;
+      justify-content: space-between;
+      align-items:center;
+      color: var(--muted);
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pill{
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.18);
+      display:flex;
+      gap: 8px;
+      align-items:center;
+    }
+    .swatch{
+      width: 10px;
+      height: 10px;
+      border-radius: 99px;
+      background: var(--inhale);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="inputs">
+        <div class="field">
+          <label for="inhaleInput">들숨 (초)</label>
+          <input id="inhaleInput" type="number" min="1" step="1" value="6" />
+        </div>
+        <div class="field">
+          <label for="pauseInput">Pause (초)</label>
+          <input id="pauseInput" type="number" min="0" step="1" value="4" />
+        </div>
+        <div class="field">
+          <label for="exhaleInput">날숨 (초)</label>
+          <input id="exhaleInput" type="number" min="1" step="1" value="8" />
+        </div>
+      </div>
+
+      <div class="btns">
+        <button id="startPauseBtn" class="primary" type="button">Start</button>
+        <button id="resetBtn" class="danger" type="button">Reset</button>
+      </div>
+    </div>
+
+    <div class="stageRow">
+      <div class="stageName">Phase: <span id="phaseLabel">준비</span></div>
+      <div class="cycleText">Cycles: <span id="cycleCount">0</span></div>
+    </div>
+
+    <div class="center">
+      <div id="circle" class="circle" aria-live="polite" aria-label="호흡 카운트">
+        <div id="num" class="num">—</div>
+      </div>
+      <div id="dots" class="dots" aria-label="사이클 점 표시"></div>
+      <div class="hint">들숨(초록) → Pause(노랑) → 날숨(파랑) = 1 cycle</div>
+    </div>
+
+    <div class="footer">
+      <div class="pill"><span class="swatch" style="background: var(--inhale)"></span> 들숨</div>
+      <div class="pill"><span class="swatch" style="background: var(--pause)"></span> Pause</div>
+      <div class="pill"><span class="swatch" style="background: var(--exhale)"></span> 날숨</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const inhaleInput = document.getElementById('inhaleInput');
+      const pauseInput  = document.getElementById('pauseInput');
+      const exhaleInput = document.getElementById('exhaleInput');
+
+      const startPauseBtn = document.getElementById('startPauseBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      const circle = document.getElementById('circle');
+      const numEl = document.getElementById('num');
+      const phaseLabel = document.getElementById('phaseLabel');
+
+      const cycleCountEl = document.getElementById('cycleCount');
+      const dotsEl = document.getElementById('dots');
+
+      const PHASES = [
+        { key: 'inhale', label: '들숨', colorVar: '--inhale', getDur: () => clampInt(inhaleInput.value, 1, 999) },
+        { key: 'pause',  label: 'Pause', colorVar: '--pause',  getDur: () => clampInt(pauseInput.value,  0, 999) },
+        { key: 'exhale', label: '날숨', colorVar: '--exhale', getDur: () => clampInt(exhaleInput.value, 1, 999) },
+      ];
+
+      let timerId = null;
+      let running = false;
+
+      let phaseIndex = 0;
+      let remaining = 0;
+      let cycles = 0;
+
+      function clampInt(v, min, max){
+        const n = Number.parseInt(String(v), 10);
+        if (Number.isNaN(n)) return min;
+        return Math.max(min, Math.min(max, n));
+      }
+
+      function setCircleColor(cssVar){
+        const c = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim();
+        // 원 자체를 색상으로 채우고, 링은 살짝 남김
+        circle.style.background = `radial-gradient(120px 120px at 50% 25%, rgba(255,255,255,0.18), transparent 60%), ${c}`;
+        circle.style.borderColor = 'rgba(255,255,255,0.10)';
+      }
+
+      function setPhase(idx, init=true){
+        phaseIndex = idx % PHASES.length;
+        const p = PHASES[phaseIndex];
+
+        const dur = p.getDur();
+        remaining = init ? dur : remaining;
+
+        phaseLabel.textContent = p.label;
+
+        // 0초 pause면 즉시 스킵(연속 스킵 방지 위해 while로 처리)
+        if (p.key === 'pause' && dur === 0){
+          advancePhase(); // 즉시 다음 페이즈
+          return;
+        }
+
+        setCircleColor(p.colorVar);
+        numEl.textContent = String(remaining);
+      }
+
+      function tick(){
+        // 남은 시간이 0이면 다음 페이즈로
+        if (remaining <= 0){
+          advancePhase();
+          return;
+        }
+
+        remaining -= 1;
+        numEl.textContent = String(remaining);
+
+        if (remaining <= 0){
+          // 다음 tick에서 처리하지 않고 바로 페이즈 전환(느낌 좋게)
+          advancePhase();
+        }
+      }
+
+      function advancePhase(){
+        // 현재 페이즈가 exhale 끝났다면 cycle +1
+        const curKey = PHASES[phaseIndex].key;
+        const nextIndex = (phaseIndex + 1) % PHASES.length;
+
+        if (curKey === 'exhale'){
+          cycles += 1;
+          cycleCountEl.textContent = String(cycles);
+          addDot();
+        }
+
+        // 다음 페이즈 설정 (각 페이즈 시작 시 해당 duration으로 리셋)
+        setPhase(nextIndex, true);
+      }
+
+      function addDot(){
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        dotsEl.appendChild(dot);
+      }
+
+      function clearDots(){
+        dotsEl.innerHTML = '';
+      }
+
+      function start(){
+        if (running) return;
+        running = true;
+        startPauseBtn.textContent = 'Pause';
+
+        // 시작 시점에 phase/remaining이 비어있으면 초기화
+        if (numEl.textContent === '—' || remaining === 0){
+          setPhase(0, true);
+        }
+
+        timerId = window.setInterval(tick, 1000);
+        lockInputs(true);
+      }
+
+      function pause(){
+        if (!running) return;
+        running = false;
+        startPauseBtn.textContent = 'Start';
+        if (timerId) window.clearInterval(timerId);
+        timerId = null;
+        lockInputs(false);
+      }
+
+      function reset(){
+        pause();
+        cycles = 0;
+        cycleCountEl.textContent = '0';
+        clearDots();
+
+        phaseLabel.textContent = '준비';
+        numEl.textContent = '—';
+
+        circle.style.background = 'transparent';
+        circle.style.borderColor = 'rgba(255,255,255,0.10)';
+
+        remaining = 0;
+        phaseIndex = 0;
+      }
+
+      function lockInputs(lock){
+        inhaleInput.disabled = lock;
+        pauseInput.disabled = lock;
+        exhaleInput.disabled = lock;
+        inhaleInput.style.opacity = lock ? 0.7 : 1;
+        pauseInput.style.opacity  = lock ? 0.7 : 1;
+        exhaleInput.style.opacity = lock ? 0.7 : 1;
+      }
+
+      // 버튼 핸들러
+      startPauseBtn.addEventListener('click', () => {
+        if (!running) start();
+        else pause();
+      });
+
+      resetBtn.addEventListener('click', reset);
+
+      // 입력값 검증: 0 이하 방지
+      inhaleInput.addEventListener('change', () => inhaleInput.value = String(clampInt(inhaleInput.value, 1, 999)));
+      exhaleInput.addEventListener('change', () => exhaleInput.value = String(clampInt(exhaleInput.value, 1, 999)));
+      pauseInput.addEventListener('change',  () => pauseInput.value  = String(clampInt(pauseInput.value, 0, 999)));
+
+      // 최초 초기 상태
+      reset();
+    })();
+  </script>
+</body>
+</html>
